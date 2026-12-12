@@ -36,3 +36,6 @@ mail-worker/.cache
 mail-worker/.local
 mail-worker/.test-run.log
 .tmp-vp
+
+# 编辑器 / 手动备份（wrangler.toml 的真值只留本地，见 doc/FORK.md §1.1）
+*.bak.*

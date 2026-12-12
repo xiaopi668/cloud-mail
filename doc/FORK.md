@@ -37,6 +37,40 @@ git merge --ff-only upstream/main           # ② 偏移为 0 时优先 ff，历
 pnpm --prefix mail-worker test              # ③ 同步后：必须再跑一遍
 ```
 
+### 1.1 本地配置不入库（`mail-worker/wrangler.toml`）
+
+`wrangler.toml` 里要填自己的 D1 `database_id`、KV `id`（以及可选的 R2 bucket）。
+本仓库是 **public fork**，这些值只留在本地，**不进 git**，仓库里永远是空占位符。
+
+用 `skip-worktree` 锁住（让 git 当这个文件没被改过，工作副本保留你的真值）：
+
+```bash
+git update-index --skip-worktree mail-worker/wrangler.toml     # 开启
+git ls-files -v mail-worker/wrangler.toml                      # 前缀 S 表示生效
+git update-index --no-skip-worktree mail-worker/wrangler.toml  # 关闭
+```
+
+上游动了这个文件时的正确流程（否则 merge 会报 “local changes would be overwritten”）：
+
+```bash
+git update-index --no-skip-worktree mail-worker/wrangler.toml
+cp mail-worker/wrangler.toml /tmp/wrangler.local.toml     # 备份真值
+git checkout -- mail-worker/wrangler.toml                 # 回占位符
+git merge --ff-only upstream/main
+cp /tmp/wrangler.local.toml mail-worker/wrangler.toml     # 填回（注意上游新增的 binding）
+git update-index --skip-worktree mail-worker/wrangler.toml
+```
+
+注意：`git stash` 对 skip-worktree 文件不生效，别指望 stash 能保住配置。
+
+**绝对不进库的清单**（只放 Secrets / dashboard Vars）：Cloudflare API Token、`jwt_secret`、Resend token、S3 凭据、TG bot token、OAuth client secret、Admin 初始密码、任何私钥。
+资源 ID（D1 `database_id`、KV `id`）不是凭据——单有它调不动 API——但 public 仓库里的会被扫描器收集，所以同样只留本地。
+
+部署两条路都不需要把真值写进 git：
+
+- 本地：`cd mail-worker && pnpm deploy`（读你本地那份 `wrangler.toml`）
+- CI：`.github/workflows/deploy-cloudflare.yml` 用 `D1_DATABASE_ID` / `KV_NAMESPACE_ID` / `JWT_SECRET` 等 secrets，通过 sed 注入 `wrangler-action.toml`
+
 规则：
 
 - **部署锁 tag，不跟 main 头**。`git checkout v3.6.1` 后再 `pnpm --prefix mail-worker deploy`，除非明确要未发版特性。
