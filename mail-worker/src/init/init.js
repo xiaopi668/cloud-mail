@@ -16,7 +16,49 @@ const dbInit = {
 		await this.v3_4DB(c);
 		await this.v3_5DB(c);
 		await this.v3_6DB(c);
+		await this.v3_7DB(c);
+		await this.v3_8DB(c);
 		await userService.initAdmin(c);
+	},
+
+	// 协议桥第二批：草稿标记（IMAP APPEND \Draft）+ 应用专用密码表
+	async v3_8DB(c) {
+		try {
+			await c.env.db.prepare(`ALTER TABLE email ADD COLUMN draft INTEGER NOT NULL DEFAULT 0`).run();
+		} catch (e) {
+			console.warn(`sql skip:${e.message}`);
+		}
+
+		try {
+			await c.env.db.batch([
+				c.env.db.prepare(`
+					CREATE TABLE IF NOT EXISTS app_password (
+						app_password_id INTEGER PRIMARY KEY AUTOINCREMENT NOT NULL,
+						user_id INTEGER NOT NULL,
+						name TEXT NOT NULL DEFAULT '',
+						salt TEXT NOT NULL,
+						hash TEXT NOT NULL,
+						last_time TEXT,
+						create_time DATETIME DEFAULT CURRENT_TIMESTAMP NOT NULL
+					)
+				`),
+				c.env.db.prepare(`CREATE INDEX IF NOT EXISTS idx_app_password_user ON app_password(user_id)`)
+			]);
+		} catch (e) {
+			console.warn(`sql skip:${e.message}`);
+		}
+	},
+
+	// 协议桥（SMTP/IMAP/POP3）需要的两列：精确 RFC822.SIZE、\Answered 持久化
+	async v3_7DB(c) {
+		try {
+			await c.env.db.batch([
+				c.env.db.prepare(`ALTER TABLE email ADD COLUMN raw_size INTEGER NOT NULL DEFAULT 0`),
+				c.env.db.prepare(`ALTER TABLE email ADD COLUMN answered INTEGER NOT NULL DEFAULT 0`)
+			]);
+		} catch (e) {
+			console.warn(`sql skip:${e.message}`);
+		}
 	},
 
 	async v3_6DB(c) {

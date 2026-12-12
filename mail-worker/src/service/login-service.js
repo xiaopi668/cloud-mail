@@ -255,6 +255,12 @@ const loginService = {
 			throw new BizError(t('IncorrectPwd'));
 		}
 
+		return await this.issueSession(c, userRow);
+	},
+
+	// 生成 JWT + 写 KV 会话。普通密码登录与应用专用密码登录共用这一份，不允许各自再抄一遍。
+	async issueSession(c, userRow) {
+
 		const uuid = uuidv4();
 		const jwt = await JwtUtils.generateToken(c,{ userId: userRow.userId, token: uuid, gen: constant.AUTH_GEN });
 

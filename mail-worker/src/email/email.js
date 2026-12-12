@@ -127,6 +127,7 @@ export async function email(message, env, ctx) {
 			userId: account ? account.userId : 0,
 			accountId: account ? account.accountId : 0,
 			isDel: isDel.DELETE,
+			rawSize: Number(message.rawSize) || new TextEncoder().encode(content).length,
 			status: emailConst.status.SAVING
 		};
 

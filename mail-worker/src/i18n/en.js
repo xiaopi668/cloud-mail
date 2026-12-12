@@ -74,6 +74,13 @@ const en = {
 	notAdmin: 'The entered email is not an administrator email',
 	emailExistDatabase: 'Email already exists in the database',
 	notConfigOss: 'Object storage not configured',
+	"bridgeBadMailbox": "Unsupported mailbox",
+	"bridgeBadAppend": "Invalid APPEND payload",
+	"bridgeAppendTooLarge": "APPEND payload exceeds the size limit",
+	"appPasswordNameEmpty": "App password name cannot be empty",
+	"appPasswordNotExist": "App password not found",
+	"appPasswordWrong": "Wrong app password",
+	"appPasswordLimit": "App password limit reached",
 	perms: {
 		"邮件": "Emails",
 		"邮件发送": "Send email",
@@ -107,7 +114,7 @@ const en = {
 		"系统设置": "System Settings",
 		"设置查看": "View Settings",
 		"设置修改": "Change Settings",
-		"发件重置": "Reset Send Count"
+		"发件重置": "Reset Send Count",
 	}
 };
 

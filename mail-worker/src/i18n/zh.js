@@ -74,6 +74,13 @@ const zh = {
 	notAdmin: '输入的邮箱不是管理员邮箱',
 	emailExistDatabase: '有邮箱已存在数据库中',
 	notConfigOss: '对象存储未配置',
+	'bridgeBadMailbox': '不支持的邮箱目录',
+	'bridgeBadAppend': 'APPEND 内容不合法',
+	'bridgeAppendTooLarge': 'APPEND 内容超出大小限制',
+	'appPasswordNameEmpty': '应用密码名称不能为空',
+	'appPasswordNotExist': '应用密码不存在',
+	'appPasswordWrong': '应用密码错误',
+	'appPasswordLimit': '应用密码数量已达上限',
 	perms: {
 		"邮件": "邮件",
 		"邮件发送": "邮件发送",
@@ -107,7 +114,7 @@ const zh = {
 		"系统设置": "系统设置",
 		"设置查看": "设置查看",
 		"设置修改": "设置修改",
-		'发件重置': '发件重置'
+		'发件重置': '发件重置',
 	}
 }
 
