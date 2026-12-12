@@ -47,6 +47,12 @@ const jwtUtils = {
 	},
 
 	async verifyToken(c, token) {
+		// 缺少 Authorization 头时 token 为 undefined，这里直接判空，
+		// 否则会抛 TypeError 走到 onError，把鉴权失败伪装成 500。
+		if (typeof token !== 'string' || token === '') {
+			return null;
+		}
+
 		try {
 			const [headerB64, payloadB64, signatureB64] = token.split('.');
 

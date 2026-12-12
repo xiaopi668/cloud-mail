@@ -1,0 +1,30 @@
+# 仅用于 vitest（@cloudflare/vitest-plugin）。
+# 所有绑定都是 Miniflare 本地模拟，database_id / KV id 只是本地标识，不指向任何真实 Cloudflare 资源。
+# 生产部署请用 wrangler.toml + wrangler-action.toml，不要用本文件。
+name = "xiaopi-mail-test"
+main = "src/index.js"
+compatibility_date = "2025-06-04"
+
+[[d1_databases]]
+binding = "db"
+database_name = "xiaopi-mail-test"
+database_id = "00000000-0000-4000-8000-000000000001"
+
+[[kv_namespaces]]
+binding = "kv"
+id = "00000000000000000000000000000001"
+
+# AI 绑定是远端资源，本地测试不上；验证码提取默认关闭，不依赖它
+[[durable_objects.bindings]]
+name = "ws"
+class_name = "MailHub"
+
+[[migrations]]
+tag = "v1"
+new_sqlite_classes = ["MailHub"]
+
+[vars]
+domain = ["example.com"]
+admin = "admin@example.com"
+password = "test-password-123"
+jwt_secret = "test-jwt-secret"

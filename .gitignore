@@ -26,3 +26,13 @@ mail-vue/dist
 .wrangler
 .venv
 git-tools.js
+
+# 本仓库本地验证工具产生的目录（pnpm 12 的 store/锁目录在此环境必须落在 workspace 内）
+mail-worker/.pnpm-store
+mail-worker/.pnpm-home
+mail-worker/.home
+mail-worker/.run
+mail-worker/.cache
+mail-worker/.local
+mail-worker/.test-run.log
+.tmp-vp
