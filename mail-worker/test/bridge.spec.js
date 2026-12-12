@@ -66,7 +66,15 @@ describe('协议桥 API /bridge/*', () => {
 	beforeEach(async () => {
 		token = await login();
 		await env.db.prepare('DELETE FROM email').run();
+		await env.db.prepare('DELETE FROM account WHERE account_id <> 1').run();
 	});
+
+	async function addAccount(id, email, isDel = 0) {
+		await env.db
+			.prepare('INSERT INTO account (account_id, email, name, user_id, is_del) VALUES (?, ?, ?, 1, ?)')
+			.bind(id, email, email.split('@')[0], isDel)
+			.run();
+	}
 
 	it('mailboxes：返回 INBOX / Sent 与按邮箱的目录', async () => {
 		const body = await get('/api/bridge/mailboxes', token);
@@ -138,6 +146,48 @@ describe('协议桥 API /bridge/*', () => {
 			.first();
 		expect(otherRow.unread).toBe(0);
 		expect(otherRow.answered).toBe(0);
+	});
+
+	it('INBOX 合并本人全部在册邮箱，单目录仍可单独查', async () => {
+		await addAccount(2, 'alias@example.com');
+		await seed({ subject: 'main-box', accountId: 1 });
+		await seed({ subject: 'alias-box', accountId: 2 });
+
+		const inbox = await get('/api/bridge/messages?mailbox=0:all', token);
+		expect(inbox.data.map((m) => m.subject).sort()).toEqual(['alias-box', 'main-box']);
+
+		const single = await get('/api/bridge/messages?mailbox=0:2', token);
+		expect(single.data.map((m) => m.subject)).toEqual(['alias-box']);
+
+		const state = await get('/api/bridge/uidState?mailbox=0:all', token);
+		expect(state.data.messages).toBe(2);
+	});
+
+	it('已注销的邮箱不进 INBOX（与其存量邮件一起隐藏）', async () => {
+		await addAccount(2, 'gone@example.com', 1);
+		await seed({ subject: 'main-box', accountId: 1 });
+		await seed({ subject: 'gone-box', accountId: 2 });
+
+		const inbox = await get('/api/bridge/messages?mailbox=0:all', token);
+		expect(inbox.data.map((m) => m.subject)).toEqual(['main-box']);
+
+		const single = await get('/api/bridge/messages?mailbox=0:2', token);
+		expect(single.data).toHaveLength(0);
+
+		const state = await get('/api/bridge/uidState?mailbox=0:all', token);
+		expect(state.data.messages).toBe(1);
+	});
+
+	it('收信中（status=SAVING）与软删的邮件都不计入 INBOX', async () => {
+		await seed({ subject: 'normal' });
+		await seed({ subject: 'saving', status: 6 });
+		await seed({ subject: 'deleted', isDel: 1 });
+
+		const inbox = await get('/api/bridge/messages?mailbox=0:all', token);
+		expect(inbox.data.map((m) => m.subject)).toEqual(['normal']);
+
+		const state = await get('/api/bridge/uidState?mailbox=0:all', token);
+		expect(state.data.messages).toBe(1);
 	});
 
 	it('他人的邮件不出现在列表里', async () => {

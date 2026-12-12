@@ -48,8 +48,14 @@ const bridgeService = {
 	},
 
 	scopeConditions(userId, { type, accountId }) {
-		// 草稿只存在于 IMAP 侧（APPEND 落库），不进 INBOX / Sent
-		const conditions = [eq(email.userId, userId), eq(email.type, type), eq(email.draft, 0)];
+		// 草稿只存在于 IMAP 侧（APPEND 落库），不进 INBOX / Sent。
+		// 已注销邮箱（account.is_del = 1）的存量邮件同样排除，与上游 email/list 的 join 过滤对齐。
+		const conditions = [
+			eq(email.userId, userId),
+			eq(email.type, type),
+			eq(email.draft, 0),
+			sql`EXISTS (SELECT 1 FROM account a WHERE a.account_id = ${email.accountId} AND a.is_del = ${isDel.NORMAL})`
+		];
 		if (accountId !== null) {
 			conditions.push(eq(email.accountId, accountId));
 		}

@@ -66,6 +66,21 @@ IMAP 要求 UID 在一个 `uidValidity` 周期内**单调递增且不复用**。
 例：`0:all` = 全部收件、`1:all` = 全部发件、`0:7` = accountId 7 的收件箱。
 非法值返回 `code=400`（`bridgeBadMailbox`）。
 
+**`INBOX` 的确切范围**（`0:all`）：
+
+| 目录 | id | 命中条件 |
+|---|---|---|
+| `INBOX` | `0:all` | `user_id = 本人` ∧ `type = 0` ∧ `draft = 0` ∧ `is_del = 0` ∧ `status ≠ 6(SAVING)` ∧ **所属 account 未注销** |
+| `Sent` | `1:all` | 同上，`type = 1` |
+| `INBOX/<address>` | `0:<accountId>` | 在上述条件上再加 `account_id = <id>` |
+
+**不进 INBOX 的**：无人收件（`user_id = 0`，落在「全部邮件」而不是某人的收件箱）、收信中的半成品（`status = 6`）、已软删（`is_del = 1`）、APPEND 出的草稿（`draft = 1`）、已注销邮箱的存量邮件、别人的邮件。
+
+`uidNext` 取该范围内 `MAX(email_id) + 1`（**包含**已软删的行，保证 UID 不复用），`messages` 只数可见行。
+
+> relay 现状不同：`imap.py` 的 `INBOX` 绑定到登录时的**单个** `account_id`（`DEFAULT_MB` 或登录邮箱），其余地址是并列文件夹。
+> 想要「一个 INBOX 收全部地址」，桥侧应改用 `0:all` 并把 `INBOX/<address>` 保留为子目录。
+
 ### 2.3 响应示例
 
 ```bash
