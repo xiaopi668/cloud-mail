@@ -9,6 +9,9 @@ import constant from '../const/constant';
 import userContext from '../security/user-context';
 import verifyUtils from '../utils/verify-utils';
 import accountService from './account-service';
+import orm from '../entity/orm';
+import user from '../entity/user';
+import { eq } from 'drizzle-orm';
 import settingService from './setting-service';
 import saltHashUtils from '../utils/crypto-utils';
 import cryptoUtils from '../utils/crypto-utils';
@@ -221,6 +224,29 @@ const loginService = {
 		return { type: regKeyRow.roleId, regKeyId: regKeyRow.regKeyId };
 	},
 
+	// 登录身份解析：先用登录邮箱匹配 user 表；不中则按「名下邮箱地址」反查其所属用户。
+	// 这样 SMTP / IMAP / POP3 客户端可以用自己任意一个在册地址当用户名，密码仍是同一个。
+	// 已注销的邮箱地址不参与解析（避免注销后还能当用户名登录）。
+	async resolveUser(c, email) {
+		const direct = await userService.selectByEmailIncludeDel(c, email);
+
+		if (direct) {
+			return direct;
+		}
+
+		if (!email) {
+			return null;
+		}
+
+		const accountRow = await accountService.selectByEmailIncludeDel(c, email);
+
+		if (!accountRow || accountRow.isDel === isDel.DELETE || !accountRow.userId) {
+			return null;
+		}
+
+		return orm(c).select().from(user).where(eq(user.userId, accountRow.userId)).get();
+	},
+
 	async login(c, params, noVerifyPwd = false) {
 
 		const { email, password, token } = params;
@@ -237,7 +263,7 @@ const loginService = {
 			}
 		}
 
-		const userRow = await userService.selectByEmailIncludeDel(c, email);
+		const userRow = await this.resolveUser(c, email);
 
 		if (!userRow) {
 			throw new BizError(t('notExistUser'));
